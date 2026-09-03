@@ -26,7 +26,7 @@ export default function AdminDashboard() {
 
   const statCards = [
     {
-      label: 'Pending Payments',
+      label: 'Pending Payments Approval',
       value: stats?.pending_payments ?? 0,
       icon: ClockIcon,
       color: 'text-amber-600',

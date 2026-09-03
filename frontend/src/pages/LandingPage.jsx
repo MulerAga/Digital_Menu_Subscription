@@ -570,7 +570,7 @@ export default function LandingPage() {
               Sign In
             </Link>
             <Link to="/register" className="hover:text-white transition-colors">
-              Subscribe
+              Sign Up
             </Link>
           </div>
         </div>

@@ -12,7 +12,7 @@ import {
 } from '@heroicons/react/24/outline';
 
 
-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:5000';
+const API_BASE = import.meta.env.VITE_API_URL?.replace('/api', '');
 
 export default function AdminPaymentDetail() {
   const { id } = useParams();

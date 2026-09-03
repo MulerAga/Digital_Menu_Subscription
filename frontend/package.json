@@ -2,6 +2,7 @@
   "name": "digital-menu-frontend",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "dependencies": {
     "@heroicons/react": "^2.0.18",
     "axios": "^1.6.2",

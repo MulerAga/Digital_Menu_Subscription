@@ -114,6 +114,7 @@ export default function PaymentPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Complete Payment</h1>
         <p className="text-gray-500 mt-1">Submit your payment details for admin verification</p>
+        <p className="text-red-400 mt-1 text-xs">If you need to change your subscription plan, please go back to the Dashboard before payment.</p>
       </div>
 
       {/* Subscription summary */}
