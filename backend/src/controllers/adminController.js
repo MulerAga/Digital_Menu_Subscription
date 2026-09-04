@@ -6,9 +6,13 @@ const { sendSubscriptionApprovedEmail, sendSubscriptionRejectedEmail } = require
  * GET /admin/payments
  * Get all payments/invoices with filters
  */
+
 const getAllPayments = async (req, res) => {
-  const { status, page = 1, limit = 20 } = req.query;
-  const offset = (parseInt(page) - 1) * parseInt(limit);
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 20));
+  const offset = (page - 1) * limit;
+
+  const { status } = req.query;
 
   try {
     let whereClause = '1=1';
@@ -19,6 +23,8 @@ const getAllPayments = async (req, res) => {
       params.push(status);
     }
 
+    // LIMIT/OFFSET are inserted only after being converted
+    // and validated as integers.
     const [rows] = await db.execute(
       `SELECT i.*, 
               u.name as user_name, u.email as user_email, u.business_name,
@@ -30,30 +36,38 @@ const getAllPayments = async (req, res) => {
        LEFT JOIN users admin ON i.reviewed_by = admin.id
        WHERE ${whereClause}
        ORDER BY i.created_at DESC
-       LIMIT ? OFFSET ?`,
-      [...params, parseInt(limit), offset]
-    );
-
-    const [countResult] = await db.execute(
-      `SELECT COUNT(*) as total FROM invoices i WHERE ${whereClause}`,
+       LIMIT ${limit} OFFSET ${offset}`,
       params
     );
+
+    const [countRows] = await db.execute(
+      `SELECT COUNT(*) as total
+       FROM invoices i
+       WHERE ${whereClause}`,
+      params
+    );
+
+    const total = Number(countRows[0].total);
 
     return res.json({
       success: true,
       data: rows,
       pagination: {
-        total: countResult[0].total,
-        page: parseInt(page),
-        limit: parseInt(limit),
-        pages: Math.ceil(countResult[0].total / parseInt(limit)),
+        total,
+        page,
+        limit,
+        pages: Math.ceil(total / limit),
       },
     });
   } catch (err) {
     console.error('Admin get payments error:', err);
-    return res.status(500).json({ success: false, message: 'Server error.' });
+    return res.status(500).json({
+      success: false,
+      message: 'Server error.',
+    });
   }
 };
+
 
 /**
  * PUT /admin/payments/:id/approve
@@ -261,38 +275,48 @@ const getDashboardStats = async (req, res) => {
  * Get all users
  */
 const getAllUsers = async (req, res) => {
-  const { page = 1, limit = 20 } = req.query;
-  const offset = (parseInt(page) - 1) * parseInt(limit);
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 20));
+  const offset = (page - 1) * limit;
 
   try {
     const [rows] = await db.execute(
       `SELECT u.id, u.name, u.email, u.phone, u.business_name, u.role, u.is_active, u.created_at,
               s.plan_name, s.status as subscription_status, s.end_date
        FROM users u
-       LEFT JOIN subscriptions s ON s.user_id = u.id AND s.status = 'active'
+       LEFT JOIN subscriptions s
+         ON s.user_id = u.id
+         AND s.status = 'active'
        WHERE u.role = 'admin'
        ORDER BY u.created_at DESC
-       LIMIT ? OFFSET ?`,
-      [parseInt(limit), offset]
+       LIMIT ${limit} OFFSET ${offset}`,
+      []
     );
 
-    const [[countResult]] = await db.execute(
-      "SELECT COUNT(*) as total FROM users WHERE role = 'admin'"
+    const [countRows] = await db.execute(
+      `SELECT COUNT(*) as total
+       FROM users
+       WHERE role = 'admin'`
     );
+
+    const total = Number(countRows[0].total);
 
     return res.json({
       success: true,
       data: rows,
       pagination: {
-        total: countResult.total,
-        page: parseInt(page),
-        limit: parseInt(limit),
-        pages: Math.ceil(countResult.total / parseInt(limit)),
+        total,
+        page,
+        limit,
+        pages: Math.ceil(total / limit),
       },
     });
   } catch (err) {
     console.error('Get users error:', err);
-    return res.status(500).json({ success: false, message: 'Server error.' });
+    return res.status(500).json({
+      success: false,
+      message: 'Server error.',
+    });
   }
 };
 
